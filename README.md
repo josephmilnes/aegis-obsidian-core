@@ -18,38 +18,48 @@ This repository currently reflects the **Minimum Viable Vault (MVV)** phase of d
 * **Tamper Mechanics:** Hardware-enforced kill-switch logic integrated directly into the AXI-Lite register bank. If the physical tamper mesh is breached, decryption keys are zeroized instantly.
 * **Single-Drive Architecture:** The current PCIe/XDMA configuration is constrained to interface with a **single NVMe SSD** to prove the cryptographic pipeline and hardware bridging.
 * **The Genesis ROM:** An immutable, hardware-synthesized record of the node's origin parameters burned directly into the gate logic.
+* **Zone 2 Render Plane Microkernel (`v0.1-dev`):** A verified bare-metal **seL4 Microkit** image (`loader.img`) running on the **StarFive VisionFive 2 (8GB RAM, JH7110 SoC)**, booting standalone directly from onboard 16 MiB SPI NOR flash without a microSD card.
 
 ### What is pending (The Proof of Concept):
 
+* **Multi-Domain Isolation & NVMe Chain-of-Trust:** Expanding the VisionFive 2 seL4 Microkit image with isolated Protection Domains (Ingress, Gatekeeper, Vault Bridge, Storage Loader) and cryptographic verification for booting the upper OS from NVMe.
 * **10x NVMe RAID-Z Array:** The final hardware architecture requires a 10-drive array for cryptographic sharding and proof-of-storage redundancy. The XDMA and AXI interconnects will be scaled in a future release.
-* **Bare-Metal Drivers:** Legacy hardware drivers bridging the FPGA logic to the RISC-V execution plane are currently being extracted from archived development environments. These will be committed iteratively as they are sanitized and ported to the seL4/Rust ecosystem.
+* **Bare-Metal Drivers:** User-space hardware drivers (NVMe, Ethernet, and FPGA interconnect) bridging the FPGA logic to the RISC-V execution plane will be committed iteratively as they are sanitized and ported to the seL4/Rust ecosystem.
 
 ## Repository Architecture
 
 * `docs/`: Architectural whitepapers, manifestos, and API specifications
 * `hardware/`: FPGA Silicon (Zone 3 Vault & Ingress)
-* `hardware/constraints/`: Physical I/O pinouts and Tamper Mesh assignments
-* `hardware/sim/`: Testbenches proving the Bio-Hash unlock and Tamper Kill Switch
-* `hardware/scripts/`: Vivado Tcl scripts for automated block design generation
-* `hardware/src/`: Raw gate-level Verilog logic (AES Core, Vault Controller, ROM)
+  * `hardware/constraints/`: Physical I/O pinouts and Tamper Mesh assignments
+  * `hardware/sim/`: Testbenches proving the Bio-Hash unlock and Tamper Kill Switch
+  * `hardware/scripts/`: Vivado Tcl scripts for automated block design generation
+  * `hardware/src/`: Raw gate-level Verilog logic (AES Core, Vault Controller, ROM)
+* `firmware/`: Bare-metal firmware and microkernel images
+  * `firmware/fpga/scripts/`: XSCT automation scripts to compile the bare-metal FPGA application
+  * `firmware/fpga/src/`: Keymaster application code (`main.c`, `sha_256.c`, `lscript.ld`)
+  * `firmware/visionfive2/`: Zone 2 Render Plane seL4 Microkit image (`loader.img`) and [Build, Boot & SPI Flash Protocol](./firmware/visionfive2/README.md)
 * `software/`: Application layer and execution runtimes
-* `software/firmware/scripts/`: XSCT automation scripts to compile the bare-metal application[cite: 11]
-* `software/firmware/src/`: Keymaster application code (`main.c`, `sha_256.c`, `lscript.ld`)[cite: 14, 15]
 * `CONTRIBUTING.md`: Contribution guidelines and PR requirements
 * `HARDWARE-LICENSE.txt`: CERN-OHL-S License text
 * `LICENSE`: GNU GPLv3 License text
 * `README.md`: Main repository documentation
 
-## Getting Started (Hardware Engineers)
+## Getting Started
+
+### Hardware Engineers (FPGA / Zone 3)
 
 To audit or compile the Obsidian Core silicon primitives, you do not need to download bloated `.xpr` files.
 
 1. Clone this repository.
 2. Open the Vivado 2025.2 Tcl Shell.
 3. Navigate to the `hardware/scripts/` directory.
-4. Execute the automated build script: `source aegis_mvv.tcl`[cite: 12]
+4. Execute the automated build script: `source aegis_mvv.tcl`
 
 This script will automatically pull the Verilog modules, apply the ZCU106 PCIe constraints, and reconstruct the block design and AXI interconnects. You can simulate the cryptographic handshake and tamper-kill switch via the provided `aegis_tb.v` testbench.
+
+### Systems Engineers (VisionFive 2 / Zone 2)
+
+To build, test-boot via microSD, or flash the bare-metal seL4 Microkit image to the VisionFive 2's onboard 16 MiB SPI NOR flash, follow the full protocol in [`firmware/visionfive2/README.md`](./firmware/visionfive2/README.md).
 
 ## Contributing to AEGIS
 
